@@ -44,6 +44,46 @@ install_packages_apt() {
   sudo apt install mise unzip tmux fontconfig stow git curl neovim ripgrep fd-find build-essential -y
 }
 
+install_packages_ol() {
+  local el_ver
+  el_ver=$(rpm -E %rhel 2>/dev/null || echo "9")
+
+  # Enable Oracle's EPEL (preferred on Oracle Linux)
+  sudo dnf install -y "oracle-epel-release-el${el_ver}" || true
+
+  # Enable CodeReady Builder equivalent (needed for some EPEL deps)
+  sudo dnf config-manager --set-enabled "ol${el_ver}_codeready_builder" 2>/dev/null || true
+
+  # Needed for copr
+  sudo dnf install -y dnf-plugins-core
+
+  # Enable mise COPR (EL9 needs the centos-stream chroot in some cases)
+  if [[ "$el_ver" == "9" ]]; then
+    sudo dnf copr enable -y jdxcode/mise centos-stream+epel-next-9 || \
+    sudo dnf copr enable -y jdxcode/mise
+  else
+    sudo dnf copr enable -y jdxcode/mise
+  fi
+
+  sudo dnf update -y
+
+  # Install packages
+  # (Development Tools group ≈ build-essential)
+  sudo dnf groupinstall -y "Development Tools" || true
+
+  sudo dnf install -y \
+    mise \
+    unzip \
+    tmux \
+    fontconfig \
+    stow \
+    git \
+    curl \
+    neovim \
+    ripgrep \
+    fd-find
+}
+
 install_packages_brew() {
   brew install mise stow git curl tmux neovim ripgrep fd unzip 
   return
@@ -59,11 +99,11 @@ install_packages_x() {
 #  curl -fSsL https://xpra.org/xpra.asc | sudo tee /etc/apt/keyrings/xpra.asc 1>/dev/null
 # echo "deb [signed-by=/etc/apt/keyrings/xpra.asc] https://xpra.org/ $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release || lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/xpra.list
   curl -fsSL https://apt.fury.io/wez/gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/wezterm-fury.gpg
-  echo "deb [signed-by=/usr/share/keyrings/wezterm-fury.gpg] https://apt.fury.io/wez/ * *" | sudo tee /etc/apt/sources.list.d/wezterm.list
+#  echo "deb [signed-by=/usr/share/keyrings/wezterm-fury.gpg] https://apt.fury.io/wez/ * *" | sudo tee /etc/apt/sources.list.d/wezterm.list
   sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
   echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
   sudo apt update -y
-  sudo sudo apt install i3-wm xserver-xorg-video-fbdev brave-browser picom wezterm-nightly feh -y
+  sudo sudo apt install i3-wm xserver-xorg-video-fbdev brave-browser picom feh -y
 }
 
 install_packages() {
@@ -73,9 +113,17 @@ install_packages() {
     return $?
     ;;
   GNU/Linux)
-    install_packages_apt
+    source /etc/os-release
+    case ${ID} in
+      ol)
+        install_packages_ol
+	;;
+      ubuntu)
+        install_packages_apt
+	;;
+    esac
     install_nerd_fonts
-    install_packages_x
+    #install_packages_x
     return $?
     ;;
   *)
