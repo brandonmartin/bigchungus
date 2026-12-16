@@ -18,13 +18,14 @@ activate_ssh_agent
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 
 
-# >>> grok installer >>>
-export PATH="$HOME/.grok/bin:$PATH"
-fpath=(~/.grok/completions/zsh $fpath)
-autoload -Uz compinit && compinit -C
-# <<< grok installer <<<
 export BD_IGNORE_SCHEMA_SKEW=1
 
 # >>> Codex installer >>>
 export PATH="/home/b/orch-homes/A/.local/bin:$PATH"
 # <<< Codex installer <<<
+
+# >>> grok installer >>>
+export PATH="$HOME/.grok/bin:$PATH"
+fpath=(~/.grok/completions/zsh $fpath)
+autoload -Uz compinit && compinit -C
+# <<< grok installer <<<
